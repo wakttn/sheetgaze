@@ -23,6 +23,19 @@
 - Watch the opened file and reload it automatically, with manual `:e` reload
 - Vim-style navigation and editing plus arrow keys
 
+## Installation
+
+Prebuilt binaries for Linux, macOS, and Windows are attached to each
+[GitHub release](https://github.com/wakhtn/sheetgaze/releases).
+
+Or install from crates.io:
+
+```bash
+cargo install sheetgaze
+# with native OS clipboard support
+cargo install sheetgaze --features system-clipboard
+```
+
 ## Build and run
 
 ```bash
@@ -130,7 +143,7 @@ Editing is available for xlsx files. CSV and `--read-only` workbooks remain read
 cargo test --test generate_fixtures -- --ignored --nocapture
 ```
 
-See `tests/fixtures/xlsx/README.md` for the coverage table.
+See [`tests/fixtures/xlsx/README.md`](https://github.com/wakhtn/sheetgaze/blob/main/tests/fixtures/xlsx/README.md) for the coverage table.
 
 ## Tests
 
@@ -140,15 +153,9 @@ cargo clippy --all-targets -- -D warnings
 cargo test --release --test performance -- --ignored
 ```
 
-`formualizer` 0.14.0 does not build with `zip` 7.3 or newer, because
-`ZipFile::data_start()` became `Option<u64>`. Cargo.toml patches `formualizer`
-to the upstream revision that contains the fix
-(`f88f74ffc811b4005c988f02ebe420f5d465fff4`); the patch can be removed once a
-release includes it.
-
 ## Releases
 
-[`.github/workflows/release.yml`](.github/workflows/release.yml) builds and
+[`.github/workflows/release.yml`](https://github.com/wakhtn/sheetgaze/blob/main/.github/workflows/release.yml) builds and
 publishes a GitHub Release when a version tag is pushed. The tag must match the
 package version in `Cargo.toml`:
 
@@ -195,4 +202,4 @@ produce a half-populated public release.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](https://github.com/wakhtn/sheetgaze/blob/main/LICENSE).

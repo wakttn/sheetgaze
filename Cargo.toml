@@ -6,6 +6,18 @@ rust-version = "1.88"
 description = "Terminal spreadsheet viewer for xlsx and csv"
 license = "MIT"
 repository = "https://github.com/wakhtn/sheetgaze"
+homepage = "https://github.com/wakhtn/sheetgaze"
+documentation = "https://docs.rs/sheetgaze"
+readme = "README.md"
+keywords = ["excel", "xlsx", "tui", "spreadsheet", "terminal"]
+categories = ["command-line-utilities"]
+exclude = [
+    ".github",
+    ".kiro",
+    ".opencode",
+    "AGENTS.md",
+    "docs",
+]
 
 [dependencies]
 arboard = { version = "3.7", optional = true, default-features = false }
@@ -17,7 +29,7 @@ clap = { version = "4.6", features = ["derive"] }
 crossterm = "0.29"
 csv = "1.4"
 encoding_rs = "0.8"
-formualizer = "0.14"
+formualizer = "0.17"
 notify = "8.2.2"
 postcard = { version = "1.1", features = ["alloc"] }
 quick-xml = "0.42"
@@ -42,8 +54,5 @@ rust_xlsxwriter = "0.102"
 [profile.release]
 lto = "thin"
 
-# formualizer 0.14.0 does not compile with zip 7.3+ because ZipFile::data_start()
-# became Option<u64> in that release. The fix is already on upstream main; pin the
-# fixed revision until a release includes it, then drop this patch.
-[patch.crates-io]
-formualizer = { git = "https://github.com/psu3d0/formualizer", rev = "f88f74ffc811b4005c988f02ebe420f5d465fff4" }
+[package.metadata.docs.rs]
+targets = ["x86_64-unknown-linux-gnu"]
