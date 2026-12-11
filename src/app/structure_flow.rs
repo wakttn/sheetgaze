@@ -4,7 +4,8 @@ use crate::domain::addr::CellAddr;
 use crate::domain::formula::{FormulaInfo, FormulaStatus};
 use crate::domain::sheet::{Sheet, SheetData};
 use crate::domain::structure::{
-    FormulaChange, StructureEngine, StructureError, StructureOp, StructureOutcome, StructureWarning,
+    Axis, FormulaChange, StructureEngine, StructureError, StructureMode, StructureOp,
+    StructureOutcome, StructureWarning,
 };
 use crate::domain::workbook::WorkbookModel;
 use crate::io::formula_ref::{FormulaRefEngine, RewriteStatus};
@@ -48,6 +49,9 @@ impl StructureFlow {
                 continue;
             }
             for (addr, expression) in formulas(sheet) {
+                if formula_is_deleted(addr, index, sheet_index, op) {
+                    continue;
+                }
                 match FormulaRefEngine::rewrite_for_op(&expression, &sheet.name, &target_name, op) {
                     RewriteStatus::Unchanged => {}
                     RewriteStatus::Rewritten(updated) => {
@@ -140,6 +144,24 @@ fn formulas(sheet: &Sheet) -> BTreeMap<CellAddr, String> {
         }
     }
     values
+}
+
+/// True when the formula cell itself is inside the range the operation deletes.
+/// Such formulas disappear with their cells and must not block the operation.
+fn formula_is_deleted(
+    addr: CellAddr,
+    sheet_index: usize,
+    target_sheet: usize,
+    op: StructureOp,
+) -> bool {
+    if sheet_index != target_sheet || op.mode != StructureMode::Delete {
+        return false;
+    }
+    let end = op.index.saturating_add(op.count);
+    match op.axis {
+        Axis::Row => addr.row >= op.index && addr.row < end,
+        Axis::Column => addr.col >= op.index && addr.col < end,
+    }
 }
 
 fn set_formula_expression(sheet: &mut Sheet, addr: CellAddr, expression: String) {

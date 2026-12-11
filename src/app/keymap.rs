@@ -184,6 +184,7 @@ impl Keymap {
                 KeyCode::Char('^') => Some(Action::Extend(Motion::FirstNonBlank)),
                 KeyCode::Char('y') => Some(Action::Copy),
                 KeyCode::Char('d') | KeyCode::Char('x') => Some(Action::CutSelection),
+                KeyCode::Delete => Some(Action::ClearCell),
                 KeyCode::Char('r') => {
                     self.pending_replace = true;
                     None

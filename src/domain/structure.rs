@@ -101,6 +101,18 @@ impl OriginMap {
             .position(|origin| *origin == Some(original))
             .map(|index| index as u32)
     }
+
+    /// Maps an original row range to the current coordinates. Returns `None`
+    /// when no row in the original range still exists.
+    pub fn transform_rows(&self, start: u32, end: u32) -> Option<(u32, u32)> {
+        map_axis(&self.origin_rows, start, end)
+    }
+
+    /// Maps an original column range to the current coordinates. Returns
+    /// `None` when no column in the original range still exists.
+    pub fn transform_cols(&self, start: u32, end: u32) -> Option<(u32, u32)> {
+        map_axis(&self.origin_cols, start, end)
+    }
 }
 
 fn map_axis(origin: &[Option<u32>], start: u32, end: u32) -> Option<(u32, u32)> {
@@ -1115,7 +1127,7 @@ fn transform_axis(
                 let new_end = if end >= index + count {
                     end - count
                 } else {
-                    index.saturating_sub(1)
+                    index.checked_sub(1)?
                 };
                 if new_start > new_end {
                     None
@@ -1244,6 +1256,31 @@ mod tests {
             transform_range_op(range, Axis::Row, StructureMode::Delete, 1, 3),
             None
         );
+    }
+
+    #[test]
+    fn deleting_the_first_row_removes_ranges_inside_it() {
+        let range = CellRange::new(CellAddr::new(0, 0), CellAddr::new(0, 2));
+        assert_eq!(
+            transform_range_op(range, Axis::Row, StructureMode::Delete, 0, 1),
+            None
+        );
+        let spanning = CellRange::new(CellAddr::new(0, 0), CellAddr::new(1, 2));
+        assert_eq!(
+            transform_range_op(spanning, Axis::Row, StructureMode::Delete, 0, 1),
+            Some(CellRange::new(CellAddr::new(0, 0), CellAddr::new(0, 2)))
+        );
+    }
+
+    #[test]
+    fn origin_map_transforms_partially_deleted_ranges() {
+        let map = OriginMap {
+            origin_rows: vec![None, Some(0), None, Some(2)],
+            origin_cols: vec![Some(0)],
+        };
+        assert_eq!(map.transform_rows(0, 1), Some((1, 1)));
+        assert_eq!(map.transform_rows(1, 1), None);
+        assert_eq!(map.transform_rows(2, 2), Some((3, 3)));
     }
 
     #[test]

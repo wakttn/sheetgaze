@@ -646,7 +646,8 @@ impl TsvCodec {
 **Responsibilities & Constraints**
 - `formualizer::parse` で数式を AST 化し、参照ノードの `source_token` スパンを使って元の式の該当部分だけを置換する。
 - 同一シート参照、シート修飾参照、絶対参照、範囲参照、行全体・列全体を扱う。
-- パース不能、構造化参照、テーブル参照、外部参照は `Unsupported` として返し、保存側で拒否する。
+- 削除されたセルを参照する数式は、その参照部分を `#REF!` に置き換える。範囲参照は一部だけ削除された場合に縮小し、全滅した場合だけ `#REF!` にする。削除される行・列の中にある数式はセルごと消えるため書き換えない。
+- パース不能、3D 参照など安全に変換できない参照は `Unsupported` として返し、保存側で拒否する。
 - 数式全体の pretty print は行わない。
 - `xml_escape` は呼び出し側の `xlsx_write` で行い、`FormulaRefEngine` は生の式文字列を返す。
 
@@ -802,9 +803,9 @@ impl ClipboardService {
 
 **Responsibilities & Constraints**
 - 対象シートを `StructureEngine::materialize` で eager 化し、`StructureEngine::apply` を呼ぶ。
-- 変更前に、対象シートと eager な他シートの数式を `FormulaRefEngine` で検証する。`Unsupported` が 1 つでもあれば構造変更を適用せず `StructureError::UnsupportedFormula` を返す。
+- 変更前に、対象シートと eager な他シートの数式を `FormulaRefEngine` で検証する。削除対象の行・列内にある数式はセルごと消えるため検証から除外する。削除されたセルを参照する残存数式は `#REF!` に置き換える。`Unsupported`（パース不能、3D 参照など）が 1 つでもあれば構造変更を適用せず `StructureError::UnsupportedFormula` を返す。
 - 検証済みの数式を `FormulaRefEngine` で更新し、`Sheet.formula_rewrites` に記録する。
-- lazy な他シートの数式は保存時の XML 変換に委ねる。保存時に `Unsupported` が見つかった場合は保存全体を拒否する。
+- lazy な他シートの数式は保存時の XML 変換に委ねる。削除参照も保存時に `#REF!` へ変換する。保存時に `Unsupported` が見つかった場合は保存全体を拒否する。
 - `WorkbookStructureOutcome` に `StructureOutcome`（削除セル・変更前後スナップショット）、影響シート、数式変更、警告、再計算要否をまとめる。
 - 構造変更後に `generation` を進める。
 
@@ -1105,6 +1106,7 @@ erDiagram
 - **lazy シートのクロスシート数式**: eager なシートは即時更新し、lazy なシートは保存時 XML 変換で更新する。表示上の数式文字列は再読み込みまで古い可能性があることを README に記載する。
 - **保存後の二重変換**: 保存成功後に `normalize_after_structural_save` で origin を identity に戻し、`edits` を base に統合する。
 - **`dd` の挙動変更**: 既存の内容クリアは `d$` や `V` + `Delete` で行えることをヘルプと README に明記する。
+- **削除参照の `#REF!` 化**: Excel 互換のため、削除されたセルを参照する残存数式は `#REF!` になる。構造変更は拒否せず、ユーザーが後から手動で修正できる。formualizer は `#REF!` リテラルを再パースできるため、以後の構造編集・保存も継続できる。
 - **クリップボード読み取りの環境差**: `system-clipboard` feature とローカル環境を前提とし、利用不可時は内部レジスタへフォールバックする。
 - **外部変更後の `:w!`**: 構造 dirty なシートでは fingerprint 不一致時に `Stale` を返し、強制上書きしない。
 

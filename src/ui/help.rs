@@ -25,7 +25,7 @@ pub fn render(frame: &mut ratatui::Frame, help: &HelpView, area: Rect) {
     lines.push(
         "Structure   o/O insert row, gI/gA insert column, :irow :icol :drow :dcol :put".to_string(),
     );
-    lines.push("Note        dd cuts the row (structure changes); undo with u".to_string());
+    lines.push("Note        dd cuts the row; deleted refs become #REF! (undo with u)".to_string());
     lines.push("History     u undo, Ctrl-r redo, Ctrl-o / Ctrl-i jump back / forward".to_string());
     lines.push("Command     :w :w! :q :q! :wq :x :e :e! :s :%s :gs :goto".to_string());
     lines.push("Filter      f, Space toggle, a all, c clear, Esc close".to_string());

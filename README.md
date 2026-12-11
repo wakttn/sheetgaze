@@ -107,6 +107,7 @@ cargo run --release --features system-clipboard -- path/to/book.xlsx
 - `Esc`: commit edit; `Ctrl-c`: cancel edit
 - `r{char}`: replace cell or selection contents
 - `d$` / `V` + `Delete`: clear contents without changing row structure
+- Deleting rows/columns rewrites formulas: references to deleted cells become `#REF!`, and partially deleted ranges shrink (Excel-compatible)
 - `u` / `Ctrl-r`: undo / redo
 - `K` or `Enter`: cell detail
 - `/`, `n`, `N`: workbook search / next / previous
@@ -190,7 +191,7 @@ produce a half-populated public release.
 - The optional `system-clipboard` feature is needed for native OS clipboard use; the default uses OSC 52. OSC 52 is write-only, so `p` falls back to the in-app register over SSH unless the OS clipboard is readable.
 - Structural editing materializes the active sheet in memory. `--structural-max-cells` limits this; larger sheets require `--lazy never`-friendly sizes or a smaller sheet.
 - Structural save rejects shared formulas, array formulas, table parts, and structured references rather than risking workbook corruption.
-- `dd` now cuts the whole row and shifts rows up; use `d$` or `V` then `Delete` to clear contents without changing row structure.
+- `dd` now cuts the whole row and shifts rows up; formulas that reference deleted cells become `#REF!`, matching Excel, and partially deleted ranges shrink. Use `d$` or `V` then `Delete` to clear contents without changing row structure.
 
 ## License
 

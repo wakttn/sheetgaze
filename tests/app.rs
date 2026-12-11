@@ -348,6 +348,13 @@ fn keymap_binds_vim_editing_keys() {
         Some(Action::ToggleColumnVisual)
     );
     assert_eq!(
+        keymap.translate(
+            KeyEvent::new(KeyCode::Delete, KeyModifiers::NONE),
+            Mode::Visual
+        ),
+        Some(Action::ClearCell)
+    );
+    assert_eq!(
         keymap.translate(ctrl('v'), Mode::Normal),
         Some(Action::ToggleBlockVisual)
     );
