@@ -77,7 +77,7 @@ impl Screen {
             } else if let Some(prompt) = &view.search_prompt {
                 search_prompt::line(prompt)
             } else {
-                status::tabs_line(view)
+                status::tabs_line(view, chunks[2].width)
             };
             frame.render_widget(Paragraph::new(bottom), chunks[2]);
             if let Some(input) = &view.input_line {

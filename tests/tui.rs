@@ -747,6 +747,64 @@ fn fill_background_mode_paints_whole_cell_slots_and_empty_filled_cells() {
 }
 
 #[test]
+fn sheet_tabs_scroll_to_reveal_the_active_sheet() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("many-sheets.xlsx");
+    let mut workbook = Workbook::new();
+    for index in 0..12 {
+        let sheet = workbook.add_worksheet();
+        sheet.set_name(format!("Sheet{index:02}")).unwrap();
+        sheet.write_string(0, 0, format!("S{index}")).unwrap();
+    }
+    workbook.save(&path).unwrap();
+
+    let workbook = load_xlsx(
+        &path,
+        &Default::default(),
+        &LazyConfig {
+            enabled: false,
+            ..LazyConfig::default()
+        },
+    )
+    .unwrap();
+    let mut state = AppState::new(workbook, Config::default());
+    state.set_size(40, 10);
+    for _ in 0..11 {
+        state.apply(Action::SwitchSheet(1));
+    }
+    assert_eq!(state.active_sheet_index(), 11);
+
+    let view = state.view();
+    let mut terminal = Terminal::new(TestBackend::new(40, 10)).unwrap();
+    let theme = Theme::new(sheetgaze::config::ColorMode::Mono);
+    terminal
+        .draw(|frame| Screen::render(frame, &view, &theme))
+        .unwrap();
+    let bottom = (0..40)
+        .map(|x| terminal.backend().buffer()[(x, 9)].symbol().to_string())
+        .collect::<String>();
+    assert!(bottom.contains("[Sheet11]"), "{bottom:?}");
+    assert!(bottom.contains('‹'), "{bottom:?}");
+    assert!(!bottom.contains('›'), "{bottom:?}");
+
+    for _ in 0..11 {
+        state.apply(Action::SwitchSheet(-1));
+    }
+    assert_eq!(state.active_sheet_index(), 0);
+    let view = state.view();
+    let mut terminal = Terminal::new(TestBackend::new(40, 10)).unwrap();
+    terminal
+        .draw(|frame| Screen::render(frame, &view, &theme))
+        .unwrap();
+    let bottom = (0..40)
+        .map(|x| terminal.backend().buffer()[(x, 9)].symbol().to_string())
+        .collect::<String>();
+    assert!(bottom.contains("Sheet00"), "{bottom:?}");
+    assert!(!bottom.contains('‹'), "{bottom:?}");
+    assert!(bottom.contains('›'), "{bottom:?}");
+}
+
+#[test]
 fn fill_border_mode_recolors_explicit_borders() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("fill-border-explicit.xlsx");
